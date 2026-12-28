@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>দোয়া ও সমর্থন কামনা করছি</title>
+<style>
+body{margin:0;padding:16px;font-family:sans-serif;text-align:center;background:#f2f7f4;color:#123}
+canvas{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;touch-action:none;cursor:move}
+label.btn,button{display:inline-block;margin:6px;padding:12px 22px;border:0;border-radius:30px;background:#006a4e;color:#fff;font-size:17px;cursor:pointer}
+button{background:#e11d2e}button:disabled{opacity:.4}
+input[type=range]{width:80%;max-width:380px}
+#status{min-height:24px;font-size:14px;color:#234}
+#out{margin:16px auto;max-width:420px}
+#out img{display:block;width:100%;height:auto;border:1px solid #ccd8d0;border-radius:8px}
+</style>
+</head>
+<body>
+<h2>আপনার ছবিতে ফ্রেম লাগান</h2>
+<canvas id="c" width="1500" height="1500"></canvas>
+<div><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" aria-label="ছবি বড়-ছোট"></div>
+<label class="btn">ছবি বাছুন<input type="file" id="file" accept="image/*" hidden></label>
+<button id="save" disabled>ডাউনলোড করুন</button>
+<p id="status" role="status">প্রথমে ছবি বাছুন।</p>
+<p>ছবি সরাতে আঙুল দিয়ে টানুন।</p>
+<div id="out"></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),zoom=document.getElementById('zoom');
+const save=document.getElementById('save'),status=document.getElementById('status');
+const frame=new Image();let photo=null,frameReady=false,px=0,py=0,last=null;
+frame.onload=()=>{frameReady=true;draw();updateButton();};
+frame.onerror=()=>{status.textContent='ফ্রেম লোড হয়নি। GitHub repository-তে frame.png ফাইলটি index.html-এর একই folder-এ আছে কি না দেখুন।';};
+frame.src='frame.png';
+function updateButton(){save.disabled=!(photo&&frameReady);}
+function draw(){
+  x.clearRect(0,0,1500,1500);
+  if(photo){
+    const s=1500/Math.min(photo.width,photo.height)*Number(zoom.value),w=photo.width*s,h=photo.height*s;
+    const mx=(w-1500)/2,my=(h-1500)/2;
+    px=Math.max(-mx,Math.min(mx,px));py=Math.max(-my,Math.min(my,py));
+    x.save();x.beginPath();x.arc(750,750,749,0,2*Math.PI);x.clip();
+    x.drawImage(photo,750-w/2+px,750-h/2+py,w,h);x.restore();
+  }
+  if(frameReady)x.drawImage(frame,0,0,1500,1500);
+}
+document.getElementById('file').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('image/')){status.textContent='অনুগ্রহ করে একটি ছবি নির্বাচন করুন।';return;}
+  const objectUrl=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{photo=img;px=py=0;zoom.value=1;draw();updateButton();status.textContent=frameReady?'ছবি তৈরি হয়েছে। এখন ডাউনলোড করুন।':'ছবি তৈরি হয়েছে; ফ্রেম লোড হচ্ছে…';URL.revokeObjectURL(objectUrl);};
+  img.onerror=()=>{status.textContent='ছবিটি খোলা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।';URL.revokeObjectURL(objectUrl);};
+  img.src=objectUrl;
+});
+zoom.addEventListener('input',draw);
+c.addEventListener('pointerdown',e=>{if(!photo)return;last=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);});
+c.addEventListener('pointerup',()=>last=null);
+c.addEventListener('pointercancel',()=>last=null);
+c.addEventListener('pointermove',e=>{
+  if(!last)return;const k=1500/c.getBoundingClientRect().width;
+  px+=(e.clientX-last[0])*k;py+=(e.clientY-last[1])*k;last=[e.clientX,e.clientY];draw();
+});
+save.addEventListener('click',()=>{
+  if(!photo||!frameReady){status.textContent='আগে ছবি ও ফ্রেম সম্পূর্ণ লোড হতে দিন।';return;}
+  try{
+    const dataUrl=c.toDataURL('image/png');
+    const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const out=document.getElementById('out');
+    out.innerHTML='<p><b>ছবি তৈরি হয়েছে।</b> নিচের ছবিটি না দেখালে নতুন tab-এ খুলুন। ফোনে ছবির ওপর চেপে ধরে “Save to Photos” / “Download Image” নির্বাচন করুন।</p><img id="resultImage" alt="আপনার ফ্রেম করা ছবি">';
+    document.getElementById('resultImage').src=dataUrl;
+    if(isIOS){
+      const opened=window.open(dataUrl,'_blank');
+      status.textContent=opened?'ছবিটি নতুন tab-এ খুলেছে। ছবির ওপর চেপে ধরে Save to Photos করুন।':'নিচের ছবির ওপর চেপে ধরে Save to Photos নির্বাচন করুন।';
+      out.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    c.toBlob(blob=>{
+      if(!blob){status.textContent='ডাউনলোড তৈরি করা যায়নি। নিচের ছবির ওপর চেপে ধরে Save করুন।';return;}
+      const blobUrl=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=blobUrl;a.download='my-frame.png';document.body.appendChild(a);a.click();a.remove();
+      status.textContent='ডাউনলোড শুরু হয়েছে। না হলে নিচের ছবিটি খুলে Save করুন।';
+      setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);
+      out.scrollIntoView({behavior:'smooth',block:'start'});
+    },'image/png');
+  }catch(err){status.textContent='ডাউনলোডে সমস্যা হয়েছে। নিচের ছবির ওপর চেপে ধরে Save করুন।';}
+});
+</script>
+</body>
+</html>
