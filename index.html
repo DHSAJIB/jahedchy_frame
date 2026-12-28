@@ -30,6 +30,7 @@ function draw(){
     const mx=(w-1500)/2,my=(h-1500)/2;
     px=Math.max(-mx,Math.min(mx,px));py=Math.max(-my,Math.min(my,py));
     x.save();x.beginPath();x.arc(750,750,749,0,2*Math.PI);x.clip();
+    x.save();x.beginPath();x.arc(750,750,749,0,2*Math.PI);x.clip();
     x.drawImage(photo,750-w/2+px,750-h/2+py,w,h);
     x.restore();
   }
