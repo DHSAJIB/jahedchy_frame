@@ -83,6 +83,12 @@ save.addEventListener('click',()=>{
     },'image/png');
   }catch(err){status.textContent='ডাউনলোডে সমস্যা হয়েছে। নিচের ছবির ওপর চেপে ধরে Save করুন।';}
 });
+if(/FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(navigator.userAgent)){
+  const n=document.createElement('p');
+  n.style.cssText='background:#fff3cd;padding:12px;border-radius:8px';
+  n.innerHTML='<b>ডাউনলোড করতে লিংকটি Chrome বা Safari-তে খুলুন।</b><br>উপরের ⋮ বা ⋯ চেপে “Open in browser” নির্বাচন করুন।';
+  document.body.prepend(n);
+}
 </script>
 </body>
 </html>
